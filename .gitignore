@@ -1,0 +1,29 @@
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Python cache & compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# macOS & IDE system files
+.DS_Store
+__MACOSX/
+.vscode/
+.idea/
+
+# Local SQLite databases (useful for your reveal app too)
+*.db
+*.sqlite
+*.sqlite3

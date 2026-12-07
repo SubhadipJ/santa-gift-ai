@@ -1,0 +1,13 @@
+---
+applications:
+- name: secret-santa-gifts
+  memory: 256M
+  disk_quota: 512M
+  instances: 1
+  random-route: true
+  buildpacks:
+    - python_buildpack
+  env:
+    # Set the real key with: cf set-env secret-santa-gifts GEMINI_API_KEY "your-key"
+    GEMINI_API_KEY: "REPLACE_ME"
+  command: gunicorn -b 0.0.0.0:$PORT app:app

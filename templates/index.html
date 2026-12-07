@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎅 Secret Santa Gift Suggester</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
+    .card { backdrop-filter: blur(12px); }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 flex items-center justify-center p-4">
+  <div class="w-full max-w-2xl">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h1 class="text-4xl font-bold tracking-tight">
+        🎅 Secret Santa Gift Suggester
+      </h1>
+    </div>
+
+    <!-- Form Card -->
+    <div class="card bg-slate-800/70 border border-slate-700 rounded-2xl p-6 shadow-2xl">
+      <form id="giftForm" class="space-y-5">
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1">Child's Age *</label>
+          <input type="text" id="age" required placeholder="e.g. 7 years / 11" 
+                 class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1">Gender / Preferred Style</label>
+          <select id="gender" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="">Any / Not important</option>
+            <option value="Boy">Male</option>
+            <option value="Girl">Female</option>
+            <option value="Unisex">Unisex</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1">Main Interests / Hobbies *</label>
+          <textarea id="interests" required rows="2" placeholder="e.g. dinosaurs, coding, cricket, drawing, Lego, space, dancing..."
+                    class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1">Personality / Vibe</label>
+          <input type="text" id="personality" placeholder="e.g. quiet & curious, energetic, loves challenges, creative..."
+                 class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1">Any extra notes</label>
+          <input type="text" id="extra" placeholder="e.g. already has lots of cars, prefers books, budget under 1500..."
+                 class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <button type="submit" id="submitBtn"
+                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2">
+          <span id="btnText">🎁 Get Cool Gift Ideas</span>
+          <svg id="spinner" class="hidden animate-spin h-5 w-5" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+          </svg>
+        </button>
+      </form>
+
+      <!-- Results -->
+      <div id="result" class="hidden mt-8 pt-6 border-t border-slate-700">
+        <h2 class="text-xl font-semibold text-emerald-400 mb-1">✨ Gift Ideas for your Secret Santa</h2>
+        <p id="subtitle" class="text-slate-400 text-sm mb-4"></p>
+        <div id="suggestions" class="space-y-4"></div>
+        <button onclick="resetForm()" class="mt-6 text-sm text-slate-400 hover:text-white underline">
+          Suggest for another child →
+        </button>
+      </div>
+
+      <div id="error" class="hidden mt-4 p-4 bg-red-900/40 border border-red-700 rounded-lg text-red-200 text-sm"></div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('giftForm');
+    const resultDiv = document.getElementById('result');
+    const suggestionsDiv = document.getElementById('suggestions');
+    const errorDiv = document.getElementById('error');
+    const submitBtn = document.getElementById('submitBtn');
+    const btnText = document.getElementById('btnText');
+    const spinner = document.getElementById('spinner');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorDiv.classList.add('hidden');
+      resultDiv.classList.add('hidden');
+
+      submitBtn.disabled = true;
+      btnText.textContent = 'Thinking of cool gifts...';
+      spinner.classList.remove('hidden');
+
+      const payload = {
+        age: document.getElementById('age').value,
+        gender: document.getElementById('gender').value,
+        interests: document.getElementById('interests').value,
+        personality: document.getElementById('personality').value,
+        extra: document.getElementById('extra').value
+      };
+
+      try {
+        const res = await fetch('/suggest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || 'Something went wrong');
+
+        document.getElementById('subtitle').textContent = data.subtitle || '';
+        renderGifts(data.gifts || []);
+        resultDiv.classList.remove('hidden');
+      } catch (err) {
+        errorDiv.textContent = 'Error: ' + err.message;
+        errorDiv.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        btnText.textContent = '🎁 Get Cool Gift Ideas';
+        spinner.classList.add('hidden');
+      }
+    });
+
+    function renderGifts(gifts) {
+      suggestionsDiv.innerHTML = '';
+      gifts.forEach((gift, i) => {
+        const amazonUrl = `https://www.amazon.in/s?k=${encodeURIComponent(gift.search_query)}`;
+        const flipkartUrl = `https://www.flipkart.com/search?q=${encodeURIComponent(gift.search_query)}`;
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/60 border border-slate-700 rounded-xl p-4';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <div class="flex items-center gap-3">
+              <span class="bg-emerald-600 text-white text-sm font-bold w-7 h-7 rounded-lg flex items-center justify-center shrink-0">${i + 1}</span>
+              <h3 class="font-semibold text-white">${gift.name}</h3>
+            </div>
+            <span class="text-xs text-emerald-400 border border-emerald-700 rounded-full px-2 py-1 whitespace-nowrap shrink-0">${gift.price_range}</span>
+          </div>
+          <p class="text-slate-300 text-sm ml-10 mb-3">${gift.description}</p>
+          <div class="flex gap-2 ml-10">
+            <a href="${amazonUrl}" target="_blank" rel="noopener"
+               class="flex-1 flex items-center justify-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-sm font-medium py-2 rounded-lg transition-all">
+              <span class="font-black text-amber-400">a</span> Buy on Amazon ↗
+            </a>
+            <a href="${flipkartUrl}" target="_blank" rel="noopener"
+               class="flex-1 flex items-center justify-center gap-1.5 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-300 text-sm font-medium py-2 rounded-lg transition-all">
+              <span class="font-black text-blue-400">F</span> Buy on Flipkart ↗
+            </a>
+          </div>
+        `;
+        suggestionsDiv.appendChild(card);
+      });
+    }
+
+    function resetForm() {
+      form.reset();
+      resultDiv.classList.add('hidden');
+      errorDiv.classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>
